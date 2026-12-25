@@ -1,9 +1,16 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Omamobile — Samsung Galaxy S21 5G (Exynos, `o1s`, `SM-G991B`) Port Plan
 
-- **Status (`2026-12-25`):** Stage 0 read-only rooted facts captured from real
-  hardware (`G991BXXSJHZC2`, unlocked bootloader, Magisk root). Nothing written
-  to the phone by Omamobile yet. Details: [NOTES.md](NOTES.md) and
+- **Status (`2026-12-25`):** **M1 First Light achieved** on mainline Linux
+  `7.3.0-rc6-omamobile-push1` (`omamobile-exynos2100-o1s-m1` `75305e98b`,
+  `SM-G991B`, `G991BXXSJHZC2`, unlocked bootloader, booted via `recovery`
+  `sda15` with `boot`/`vendor_boot` untouched). Verified 8 CPUs, `6.8G`
+  `MemTotal` (`6.7G` available), USB NCM SSH, fail-closed `ufs-ro` guard (no
+  UFS disks enumerated yet in M1), and live `1080x2400` OLED console (`DECON0
+  TRIG_CON` `0x19f00030` `0x00003071` -> `0x00003061` written manually over SSH
+  via `/tmp/devmem`). Off-device backup (35/36 bit-for-bit; `efs` needs an
+  unmounted backup before M2+/radio work) in
+  `~/android/reference/o1s-nv-backup/`. Details: [NOTES.md](NOTES.md) and
   [HARDWARE-DISCOVERY.md](HARDWARE-DISCOVERY.md).
 
 ---
@@ -16,14 +23,16 @@ flashed in Samsung Download Mode via Heimdall or Odin. Accordingly,
 `UFS_RW=""` so generic Omamobile tools refuse to touch the device until a
 single-slot policy and storage guard path are agreed.
 
-1. **Prerequisites before flashing anything:**
+1. **Prerequisites before flashing anything beyond `recovery` M1 (`boot` / `userdata` M2+):**
    - Download and checksum-verify the exact stock Samsung firmware package
      matching the installed bootloader (`G991BXXSJHZC2`) as the offline restore
-     path.
+     path (pending before M2+; M1 `recovery` testing used the verified
+     backed-up `recovery.img` TWRP restore path via `heimdall`).
    - Take a full read-only off-device backup of every partition except
      `userdata` and `super` (the raw LUNs `sdb`, `sdc` and `sde` included),
      checked against `sha256sum` taken on the phone, into
-     `~/android/reference/o1s-nv-backup/` (never committed).
+     `~/android/reference/o1s-nv-backup/` (never committed), including an
+     unmounted `efs` backup matching its checksum before M2+/radio work.
 2. **Never-touch partitions:**
    - Never write `efs`, `sec_efs`, `cpefs`, `param`, `up_param` (signature-checked
      by S-BOOT), `steady`, `persistent`, `keystorage`, `keyrefuge`, `bota`,
@@ -48,10 +57,10 @@ single-slot policy and storage guard path are agreed.
 
 | Stage | Goal | Exit criteria | Status |
 | --- | --- | --- | --- |
-| **M0** | Stage 0 rooted capture (`live.dts`, `dmesg`, `/proc/iomem`, `/vendor/firmware` list), guarded descriptor, hardware map | `device.conf`, `NOTES.md`, `HARDWARE-DISCOVERY.md`, `PORT-PLAN.md`, `docs/DEVICES.md`, `tools/pr-check` pass | **In progress** |
-| **M0b** | Full off-device NV backup (`efs`, `sec_efs`, `cpefs`, `param`, `up_param`, `sdb`/`sdc`/`sde`, etc.) + `SHA256SUMS` | Verified read-only backup in `~/android/reference/o1s-nv-backup/` | Next |
-| **M1** | **First light:** `S-BOOT -> mainline Linux` (`exynos2100-o1s.dts`) + shared Omamobile initramfs | Framebuffer console (`simple-framebuffer` at `0xfa000000`) + **USB gadget networking (`ssh root@172.16.42.1`)** working | Not started |
-| **M2** | **Storage & rootfs:** Exynos 2100 UFS driver (`13100000.ufs`) + read-only storage guard | Arch Linux ARM + Omarchy boots from `userdata` (`sda34`) with all non-`userdata` UFS partitions `ro=1` | Not started |
+| **M0** | Stage 0 rooted capture (`live.dts`, `dmesg`, `/proc/iomem`, `/vendor/firmware` list), guarded descriptor, hardware map | `device.conf`, `NOTES.md`, `HARDWARE-DISCOVERY.md`, `PORT-PLAN.md`, `docs/DEVICES.md`, `tools/pr-check` pass | **Done** (`o1s-stage0`) |
+| **M0b** | Off-device NV/partition backup (`efs`, `sec_efs`, `cpefs`, `param`, `up_param`, `sdb`/`sdc`/`sde`, etc.) + `SHA256SUMS` | Verified read-only backup in `~/android/reference/o1s-nv-backup/` | **Done** (35/36 bit-for-bit; `efs` needs unmounted backup before M2+/radio) |
+| **M1** | **First light:** `S-BOOT -> mainline Linux` (`exynos2100-o1s.dts`) + shared Omamobile initramfs | Framebuffer console (`simple-framebuffer` at `0xfa000000`, `DECON0 TRIG_CON` `0x19f00030` -> `0x00003061` manual SSH write) + **USB gadget networking** working | **Done** (`7.3.0-rc6-omamobile-push1`, `75305e98b`) |
+| **M2** | **Storage & rootfs:** Exynos 2100 UFS driver (`13100000.ufs`) + read-only storage guard | Stock `G991BXXSJHZC2` package + unmounted `efs` backup + `CONTRIBUTING.md` §3.1 entry; Arch Linux ARM + Omarchy boots from `userdata` (`sda34`) with all non-`userdata` UFS partitions `ro=1` | **Next** |
 | **M3** | **Usable phone:** Touch (`slsi_ts` `i2c-4@0x48`), buttons (`gpio_keys`), GPU (`panfrost`), display KMS (`1080x2400`) | Hyprland + `omamobile-shell` interactive via touch | Not started |
 | **M4** | **Daily basics:** `BCM4375B1` Wi-Fi/BT, `MAX77705` battery/charging, `ABOX` + `CS35L41` audio, sensors, `s2idle` suspend, `omamobile-device-o1s` package | `tools/phone-smoke` passes on real hardware | Not started |
 

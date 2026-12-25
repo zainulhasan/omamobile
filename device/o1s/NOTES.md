@@ -2,7 +2,7 @@
 # Samsung Galaxy S21 5G (Exynos, `o1s`) bring-up notes
 
 Bring-up notes for one unlocked, rooted Samsung Galaxy S21 5G (`SM-G991B`),
-newest first. For M1 testing, only the `recovery` partition (`sda15`) was
+newest first. For M1/M2a testing, only the `recovery` partition (`sda15`) was
 flashed with a locally built test image; `boot` (`sda13`), `vendor_boot`
 (`sda14`), `userdata` (`sda34`), and all protected/NV partitions remain
 untouched. Raw captures (`getprop`, `live.dtb`/`live.dts`, `/proc/iomem`,
@@ -10,6 +10,42 @@ untouched. Raw captures (`getprop`, `live.dtb`/`live.dts`, `/proc/iomem`,
 backups stay off the repository, in `~/android/reference/o1s-stock/` and
 `~/android/reference/o1s-nv-backup/`; only verified facts are quoted here, with
 no serial numbers, IMEIs, MAC addresses, SSIDs or account names.
+
+## 2026-12-25: M2a UFS storage (HS-G4 2-lane) behind read-only guard
+
+M2a enables the Exynos 2100 UFS host controller (`13100000.ufs`) and PHY
+(`13104000`) on mainline Linux `7.3.0-rc6` (`omamobile-exynos2100-o1s-m2-ufs`,
+commits `31aeafe29` and `81f84c8c7` in the contributor's kernel fork), while
+keeping every block device strictly read-only (`ro=1`).
+
+- **Driver & DT bring-up [V]:**
+  - `drivers/ufs/host/ufs-exynos.c`: added `UFS_EXYNOS2100_SHARABLE`
+    (`BIT(21) | BIT(20)` = `0x300000`) and `exynos2100_ufs_drvs` matched by
+    `samsung,exynos2100-ufs`, using `gs101` UTRD/PRDT/OCS quirks,
+    `UFSHCD_QUIRK_BROKEN_AUTO_HIBERN8`, and `gs101_ufs_pre_link` (`gs201` quirks
+    failed link bring-up with `NOP OUT failed -22`).
+  - `arch/arm64/boot/dts/exynos/exynos2100.dtsi` & `exynos2100-o1s.dts`: wired
+    `200 MHz` `ufs_core_clk` (`26 MHz` failed with `not available pclk range`),
+    `sysreg_hsi1_ufs@11020000`, `ufs_0_phy@13104000` (`google,gs101-ufs-phy` +
+    PMU `0x728`), and `ufs_0@13100000`; enabled `&ufs_0_phy` and `&ufs_0` on
+    `o1s`.
+- **Boot & UFS verification (`recovery-o1s-m2a.img`) [V]:**
+  - Built `32243728` bytes (`30.75 MiB`,
+    `SHA256=9803a11e444b0cf0b54755964d529511aeef53c6c6cdf69711252e96fc8abe38`),
+    flashed to `RECOVERY`, and booted into the live `1080x2400` OLED console +
+    USB NCM SSH.
+  - `exynos-ufshc 13100000.ufs: Power mode changed to : FAST series_B G_4 L_2`.
+  - Enumerated `SAMSUNG KLUEG8UHDC-B0E1`: 5 LUNs (`sda` 256 GB / 238 GiB,
+    `sdb` 4 MiB, `sdc` 4 MiB, `sdd` 8 MiB, `sde` 20 MiB) and 35 partitions
+    (`sda1`–`sda34`, `sdd1`).
+  - Verified fail-closed `ufs-ro` guard: `/dev/sda` whole-disk node removed and
+    39/39 individual partitions and raw LUNs (`sda1`–`sda34`, `sdb`, `sdc`,
+    `sdd`, `sdd1`, `sde`) locked `ro=1`.
+- **M0b `efs` (`sda1`) completion [V]:**
+  - Pulled `/dev/sda1` unmounted over SSH into
+    `~/android/reference/o1s-nv-backup/efs-unmounted.img` (`20M`, `chmod 444`)
+    and verified bit-for-bit against the device (`SHA256=14d4b14994e414d6abd731e815add1b817444a8f47d5c2b13e0e8188fc354060`,
+    saved to `efs-unmounted.sha256`), completing 36/36 M0b partition backups.
 
 ## 2026-12-25: M1 first light — mainline Linux 7.3.0-rc6 boots with OLED console and USB SSH
 

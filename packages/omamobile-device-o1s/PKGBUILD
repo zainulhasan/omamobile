@@ -24,6 +24,12 @@ package() {
     "$pkgdir/usr/lib/systemd/sleep.conf.d/10-o1s-no-suspend.conf"
   install -Dm644 "$startdir/10-o1s-no-idle.conf" \
     "$pkgdir/usr/lib/systemd/logind.conf.d/10-o1s-no-idle.conf"
+  install -Dm644 "$startdir/zz-o1s-vm.conf" \
+    "$pkgdir/usr/lib/sysctl.d/zz-o1s-vm.conf"
+  install -Dm644 "$startdir/80-o1s-mglru.conf" \
+    "$pkgdir/usr/lib/tmpfiles.d/80-o1s-mglru.conf"
+  install -Dm644 "$startdir/10-omamobile-storage.rules" \
+    "$pkgdir/usr/lib/udev/rules.d/10-omamobile-storage.rules"
   install -Dm644 "$startdir/LICENSE" \
     "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 

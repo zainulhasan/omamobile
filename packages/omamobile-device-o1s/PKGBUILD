@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+pkgname=omamobile-device-o1s
+pkgver=$(cat "${startdir:-.}/version")
+pkgrel=1
+pkgdesc="Omamobile support for the Samsung Galaxy S21 5G (o1s): USB networking and sleep/idle guards"
+arch=(aarch64)
+url="https://github.com/omamobile/omamobile"
+license=(MIT)
+depends=(bash systemd)
+backup=(etc/pacman.d/omamobile-mirrorlist)
+
+package() {
+  install -Dm644 "$startdir/20-usb-gadget.network" \
+    "$pkgdir/usr/lib/systemd/network/20-usb-gadget.network"
+  install -Dm644 "$startdir/10-omamobile-usb.conf" \
+    "$pkgdir/usr/lib/NetworkManager/conf.d/10-omamobile-usb.conf"
+  install -Dm644 "$startdir/sshd-omamobile.conf" \
+    "$pkgdir/etc/ssh/sshd_config.d/omamobile.conf"
+  install -Dm644 "$startdir/sshd.sysusers" \
+    "$pkgdir/usr/lib/sysusers.d/sshd.conf"
+  install -Dm644 "$startdir/omamobile-mirrorlist" \
+    "$pkgdir/etc/pacman.d/omamobile-mirrorlist"
+  install -Dm644 "$startdir/10-o1s-no-suspend.conf" \
+    "$pkgdir/usr/lib/systemd/sleep.conf.d/10-o1s-no-suspend.conf"
+  install -Dm644 "$startdir/10-o1s-no-idle.conf" \
+    "$pkgdir/usr/lib/systemd/logind.conf.d/10-o1s-no-idle.conf"
+  install -Dm644 "$startdir/LICENSE" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+  # The console prompt has no keyboard on this phone, and it is
+  # Before=sysinit, so it holds the boot ahead of sshd.
+  install -d "$pkgdir/etc/systemd/system"
+  ln -s /dev/null "$pkgdir/etc/systemd/system/systemd-firstboot.service"
+
+  local wants="$pkgdir/usr/lib/systemd/system/multi-user.target.wants"
+  install -d "$wants"
+  ln -s ../systemd-networkd.service "$wants/systemd-networkd.service"
+  ln -s ../sshd.service "$wants/sshd.service"
+}

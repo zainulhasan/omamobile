@@ -11,6 +11,43 @@ backups stay off the repository, in `~/android/reference/o1s-stock/` and
 `~/android/reference/o1s-nv-backup/`; only verified facts are quoted here, with
 no serial numbers, IMEIs, MAC addresses, SSIDs or account names.
 
+## 2026-12-25: M2b Arch Linux ARM + Omarchy + Hyprland boots from `userdata` (`sda34`)
+
+M2b builds and boots the full Arch Linux ARM + Omarchy + Hyprland rootfs on
+`userdata` (`sda34`) while keeping all other 38 UFS nodes strictly read-only.
+
+- **Device package & rootfs build [V]:**
+  - Added `packages/omamobile-device-o1s/` (`omamobile-device-o1s 0.1.0-1`)
+    with `usb0` `systemd-networkd` (`172.16.42.1/24`, `Metric=900`),
+    NetworkManager unmanaged `usb0`, `sshd` config/sysusers, masked
+    `systemd-firstboot.service`, and `no-suspend`/`no-idle` logind/sleep
+    configs.
+  - Built `out/o1s/omamobile-rootfs-o1s-2026.12.25-aarch64.img.zst` (`3.1 GiB`
+    compressed; `8977 MiB` of files in an `11584 MiB` `ext4` image labeled
+    `omamobile-root`, kernel modules `7.3.0-rc6-omamobile-push1-g81f84c8c7d4e-dirty`,
+    Omarchy `4.5.0-3` with 42 Omamobile patches applied, Hyprland `0.57.0-3.7`,
+    Mesa `1:26.2.4-1.4`). All **18/18** `tests/rootfs-smoke` checks passed.
+- **M2b recovery boot image (`recovery-o1s-m2b.img`) [V]:**
+  - Built `31948816` bytes (`30.47 MiB`,
+    `SHA256=46bf2bcc716286e96ebb01249e465424c042b795f6ed1fd90577accdff9db586`)
+    with `etc/omamobile-ufs-rw` = `userdata` and `etc/omamobile-root-label` =
+    `omamobile-root`, flashed to `RECOVERY`.
+- **Live Arch Linux ARM + Omarchy boot on `SM-G991B` [V]:**
+  - Streamed `omamobile-root` (`12146704384` bytes / `11.3 GiB`) into
+    `/dev/sda34` over USB NCM SSH and configured `firstboot.conf`.
+  - On reboot into `RECOVERY`, the initramfs grew `/dev/sda34` to `222G`
+    (`8.6G` used, `211G` free), removed `/dev/sda`, left `sda34` `ro=0` and
+    **38/38** other UFS nodes `ro=1`, and `switch_root`ed into Omarchy.
+  - `omamobile-firstboot.service` exited `0/SUCCESS`; `sddm.service` launched
+    `omarchy.desktop` (`uwsm` + `Hyprland` + `quickshell`) on `card0-Unknown-1`
+    (`simpledrm`).
+  - Automated `DECON0 TRIG_CON` (`0x19f00030 -> 0x00003061`) locally on the
+    live device via `omamobile-o1s-display-trig.service`, confirming the Omarchy
+    lock screen on the OLED panel, and staged `simpledrm` Hyprland configs
+    (`monitors.lua` `2.25x` scale, `looknfeel.lua` blur/shadow/animations
+    disabled) locally on the device (not yet packaged in
+    `omamobile-device-o1s`).
+
 ## 2026-12-25: M2a UFS storage (HS-G4 2-lane) behind read-only guard
 
 M2a enables the Exynos 2100 UFS host controller (`13100000.ufs`) and PHY

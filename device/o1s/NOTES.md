@@ -11,6 +11,38 @@ backups stay off the repository, in `~/android/reference/o1s-stock/` and
 `~/android/reference/o1s-nv-backup/`; only verified facts are quoted here, with
 no serial numbers, IMEIs, MAC addresses, SSIDs or account names.
 
+## 2026-12-25: M3a touchscreen, hardware keys, pinctrl, and ACPM PMIC rails
+
+M3a brings up Exynos 2100 pinctrl (`ALIVE` + `PERIC0`), hardware Volume keys,
+ACPM IPC + S2MPS23/S2MPS24 PMIC touchscreen rails, and the `s6sy761`
+touchscreen on mainline Linux `7.3.0-rc6` (`omamobile-exynos2100-o1s-m3a-input`,
+commits `f8ac67283`, `f5c9b5303`, `a3e64de83`, `fe1e59b73` in the contributor's
+kernel fork).
+
+- **Pinctrl & hardware keys [V]:**
+  - Added `samsung,exynos2100-pinctrl` (`ALIVE` `0x14ec0000` `gpa0`–`gpa4` +
+    `PERIC0` `0x10430000` `gpp0`–`gpp5`) in `pinctrl-exynos-arm64.c`.
+  - Enabled `gpio-keys` (`KEY_VOLUMEUP` on `gpa0-3`, `KEY_VOLUMEDOWN` on
+    `gpa0-4`), exposed as `/dev/input/event1`.
+- **ACPM IPC & PMIC touchscreen rails [V]:**
+  - Added `samsung,exynos2100-acpm-ipc` (`initdata-base` `0x8000` in
+    `exynos-acpm.c`), `apm_sram` at `0x02039000` (without `mmio-sram` to avoid
+    conflicting SRAM mappings), and `ap2apm_mailbox` at `0x15900000` using
+    `samsung,exynos850-mbox` (`INTGR0 = 0x08 << 16`; `google,gs101-mbox`
+    timed out with `-ETIME`). Probed `15 channels, 14 usable`.
+  - Added minimal `s2mps23-acpm` regulator driver (`CONFIG_REGULATOR_S2MPS23_ACPM=y`)
+    powering `s2mps23` `LDO27` (`tsp_io` `1.8V`, reg `0x5f`) and `s2mps24`
+    `LDO21` (`tsp_avdd` `3.0V`, reg `0x54`).
+- **Touchscreen (`s6sy761`) & M3a boot verification [V]:**
+  - Enabled `usi_8` (`0x105d00c0`) + `hsi2c_8` (`0x105d0000`, `400 kHz`) and
+    `samsung,s6sy761` at `0x48` (`gpa1-0` IRQ), probing cleanly as
+    `/dev/input/event0`.
+  - Packed `recovery-o1s-m3a.img` (`31957008` bytes / `30.48 MiB`,
+    `SHA256=783f738f8805cf43eed6d0b7bc8bd536e93d6203a78d872d05ea67e3c7e798f5`,
+    `exynos2100-o1s.dtb` compiled with `DTC_FLAGS=-@`) and verified live
+    touch + Volume keys in Omarchy/Hyprland (currently software-rendered on
+    `simpledrm` + `llvmpipe`, pending M3b Mali-G78 `panfrost` + `cpufreq`).
+
 ## 2026-12-25: M2b Arch Linux ARM + Omarchy + Hyprland boots from `userdata` (`sda34`)
 
 M2b builds and boots the full Arch Linux ARM + Omarchy + Hyprland rootfs on

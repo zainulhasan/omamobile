@@ -1,16 +1,17 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Omamobile — Samsung Galaxy S21 5G (Exynos, `o1s`, `SM-G991B`) Port Plan
 
-- **Status (`2026-12-25`):** **M2b Arch Linux ARM + Omarchy + Hyprland booted** on
-  `userdata` (`sda34`, `222G` grown `ext4`, `omamobile-root`) on mainline Linux
-  `7.3.0-rc6` (`7.3.0-rc6-omamobile-push1-g81f84c8c7d4e-dirty`, `SM-G991B`,
-  `G991BXXSJHZC2`, booted via `recovery` `sda15` with `boot`/`vendor_boot`
-  untouched). Verified `omamobile-device-o1s 0.1.0-1`, `18/18`
-  `tests/rootfs-smoke`, `/dev/sda` whole-disk node removed, `sda34` `ro=0` with
-  `38/38` other UFS nodes `ro=1`, `omamobile-firstboot` `0/SUCCESS`, `sddm` ->
-  `uwsm` -> `Hyprland` + `quickshell` on `simpledrm`, and `DECON0 TRIG_CON`
-  (`0x19f00030 -> 0x00003061`) showing the Omarchy lock screen on the OLED
-  panel. Details: [NOTES.md](NOTES.md) and
+- **Status (`2026-12-25`):** **M3a Touch & Buttons achieved** on mainline Linux
+  `7.3.0-rc6` (`omamobile-exynos2100-o1s-m3a-input`, commits `f8ac67283`,
+  `f5c9b5303`, `a3e64de83`, `fe1e59b73`, `SM-G991B`, `G991BXXSJHZC2`, booted via
+  `recovery` `sda15` into `omamobile-root` on `userdata` `sda34` with
+  `boot`/`vendor_boot` untouched). Verified `ALIVE` + `PERIC0` pinctrl,
+  `gpio-keys` (`/dev/input/event1`), `exynos-acpm-protocol` (`15 channels, 14
+  usable` via `samsung,exynos850-mbox`), `s2mps23-acpm` PMIC rails (`tsp_io`
+  `1.8V` + `tsp_avdd` `3.0V`), and `s6sy761` touchscreen (`hsi2c_8@0x48`,
+  `/dev/input/event0`) working live in Omarchy/Hyprland (currently
+  software-rendered on `simpledrm` + `llvmpipe`, pending M3b GPU/cpufreq).
+  Details: [NOTES.md](NOTES.md) and
   [HARDWARE-DISCOVERY.md](HARDWARE-DISCOVERY.md).
 
 ---
@@ -65,7 +66,8 @@ single-slot policy and storage guard path are agreed.
 | **M1** | **First light:** `S-BOOT -> mainline Linux` (`exynos2100-o1s.dts`) + shared Omamobile initramfs | Framebuffer console (`simple-framebuffer` at `0xfa000000`, `DECON0 TRIG_CON` `0x19f00030` -> `0x00003061` manual SSH write) + **USB gadget networking** working | **Done** (`7.3.0-rc6-omamobile-push1`, `75305e98b`) |
 | **M2a** | **Read-only UFS:** Exynos 2100 UFS driver (`13100000.ufs`) + `ufs-ro` guard | `SAMSUNG KLUEG8UHDC-B0E1` enumerated at `FAST series_B G_4 L_2` across 5 LUNs / 35 partitions with 39/39 `ro=1` and `/dev/sda` removed | **Done** (`omamobile-exynos2100-o1s-m2-ufs`, `31aeafe29` / `81f84c8c7`) |
 | **M2b** | **Rootfs on `userdata`:** Arch Linux ARM + Hyprland + Omarchy on `sda34` | Arch Linux ARM + Omarchy boots from `userdata` (`sda34`) with all non-`userdata` UFS partitions `ro=1` | **Done** (`omamobile-rootfs-o1s-2026.12.25-aarch64`, `o1s-m2b-rootfs`) |
-| **M3** | **Usable phone:** Touch (`slsi,slsi_ts` `i2c-4@0x48`), buttons (`gpio_keys`), GPU (`panfrost`), display KMS (`1080x2400`) | Hyprland + `omamobile-shell` interactive via touch | **Next** |
+| **M3a** | **Input & PMIC rails:** `ALIVE`+`PERIC0` pinctrl, `gpio-keys`, ACPM IPC + `s2mps23`/`s2mps24` rails, `s6sy761` touchscreen (`hsi2c_8@0x48`) | Touch (`/dev/input/event0`) + Volume keys (`/dev/input/event1`) working live in Omarchy | **Done** (`omamobile-exynos2100-o1s-m3a-input`, `fe1e59b73`) |
+| **M3b** | **GPU & performance:** Mali-G78 GPU (`panfrost`), ACPM CPU DVFS (`cpufreq`), display KMS (`1080x2400`) | Hyprland + `omamobile-shell` hardware-accelerated and responsive | **Next** |
 | **M4** | **Daily basics:** `BCM4375B1` Wi-Fi/BT, `MAX77705` battery/charging, `ABOX` + `CS35L41` audio, sensors, `s2idle` suspend, complete `omamobile-device-o1s` package | `tools/phone-smoke` passes on real hardware | Not started |
 
 ---
